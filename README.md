@@ -2,9 +2,9 @@
 
 Воспроизводимый проект для изучения геометрии представлений ResNet-18 на CIFAR-10. Долгие запуски намеренно не входят в подготовительный этап.
 
-## Запуск в Google Colab
+## Результаты экспериментов
 
-Для запуска или продолжения обучения в Google Colab откройте [ноутбук проекта](https://colab.research.google.com/github/Aleksandr-Tokmashov/-The-Geometry-of-Latent-Representations-and-Neural-Collapse/blob/main/colab_resume_gpu.ipynb). В нём есть шаги настройки GPU, загрузки проекта и запуска экспериментов.
+Контрольные точки и результаты обучения хранятся в папке [nc-research-results на Google Drive](https://drive.google.com/drive/folders/16kODQm5vCWld9l-2F84vARDZnEVnJWbg?usp=drive_link).
 
 ## Среда
 
