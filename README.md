@@ -2,6 +2,10 @@
 
 Воспроизводимый проект для изучения геометрии представлений ResNet-18 на CIFAR-10. Долгие запуски намеренно не входят в подготовительный этап.
 
+## Запуск в Google Colab
+
+Для запуска или продолжения обучения в Google Colab откройте [ноутбук проекта](https://colab.research.google.com/github/Aleksandr-Tokmashov/-The-Geometry-of-Latent-Representations-and-Neural-Collapse/blob/main/colab_resume_gpu.ipynb). В нём есть шаги настройки GPU, загрузки проекта и запуска экспериментов.
+
 ## Среда
 
 Нужен Python 3.10–3.13. PyTorch выбирайте для своей ОС и CUDA по официальному селектору установки PyTorch; для CPU подходит обычная команда `pip install torch torchvision`. Остальные зависимости перечислены в `requirements.txt`. Установка пакетов и первая загрузка CIFAR-10 требуют доступа к интернету.
