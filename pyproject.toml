@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nc-research"
+version = "0.1.0"
+description = "CIFAR-10 hidden representation geometry experiments"
+requires-python = ">=3.10"
+dependencies = [
+  "torch>=2.2",
+  "torchvision>=0.17",
+  "numpy>=1.26",
+  "matplotlib>=3.8",
+  "scikit-learn>=1.4",
+  "pandas>=2.2",
+  "PyYAML>=6.0",
+  "tqdm>=4.66",
+]
+
+[project.scripts]
+nc-research = "nc_research.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

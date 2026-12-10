@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+nc-research-colab-handoff.zip
+output/pdf/
+.git-publish/
+data/cifar10/
+artifacts/**
+!artifacts/.gitkeep
+!artifacts/*/
+!artifacts/*/.gitkeep
