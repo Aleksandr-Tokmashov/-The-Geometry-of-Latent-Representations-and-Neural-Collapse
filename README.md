@@ -56,6 +56,16 @@ drive.mount('/content/drive')
 
 `analyze-geometry` строит карты всех попарных расстояний по эпохам, графики исходных пар, динамику NC1/NC2 и сводку поздних окон. `neural-collapse` вычисляет NC1–NC4 по чекпоинтам fine и coarse. Кластерная PCA сохраняется командой `cluster`.
 
+Финальные чекпоинты можно загрузить в модель функцией `load_checkpoint`:
+
+```python
+from nc_research.model import CIFARResNet18, load_checkpoint
+
+model = CIFARResNet18(num_classes=10)
+state = load_checkpoint(model, "artifacts/checkpoints/fine/latest.pt")
+print("Эпоха checkpoint:", state["epoch"])
+```
+
 `--epochs` задаёт число эпох текущего запуска. Для продолжения checkpoint добавьте `--resume`; указанное число эпох будет добавлено к сохранённой эпохе.
 
 ## Локальная подготовка

@@ -25,7 +25,12 @@ ORIGINAL_PAIRS = ((0, 1), (2, 3), (4, 5), (6, 7), (8, 9))
 def _load_geometry(root: Path, regime: str) -> dict[str, np.ndarray]:
     path = root / "metrics" / f"{regime}_geometry.npz"
     with np.load(path, allow_pickle=False) as archive:
-        return {key: archive[key] for key in archive.files}
+        data = {key: archive[key] for key in archive.files}
+    within = data["within_class_mean_squared_radius"]
+    rms_radius = np.sqrt((within[:, :, None] + within[:, None, :]) / 2.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        data["relative_distances"] = data["center_distances"] / rms_radius
+    return data
 
 
 def _geometry_diagnostics(data: dict[str, np.ndarray], class_count: int) -> dict[str, np.ndarray]:
@@ -161,7 +166,7 @@ def build_geometry_report(artifacts_root: str | Path, seed: int = 123,
     plt.close(fig)
 
     relative = fine["relative_distances"]
-    fig, axis = plt.subplots(figsize=(7.1, 3.2))
+    fig, axis = plt.subplots(figsize=(7.1, 3.7))
     for (first, second), label in zip(ORIGINAL_PAIRS, (
         "самолёт–автомобиль", "птица–кошка", "олень–собака",
         "лягушка–лошадь", "корабль–грузовик"
@@ -171,8 +176,9 @@ def build_geometry_report(artifacts_root: str | Path, seed: int = 123,
     axis.set_ylabel("Относительное расстояние R")
     axis.set_title(f"Разделимость исходных пар в fine, seed {seed}")
     axis.grid(alpha=.25)
-    axis.legend(frameon=False, fontsize=8)
-    fig.tight_layout()
+    axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22),
+                ncol=3, frameon=False, fontsize=8)
+    fig.subplots_adjust(left=.12, right=.98, top=.86, bottom=.31)
     paths["fine_pair_separability"] = output / f"fine_pair_separability_seed{seed}.png"
     fig.savefig(paths["fine_pair_separability"], dpi=220, bbox_inches="tight")
     plt.close(fig)

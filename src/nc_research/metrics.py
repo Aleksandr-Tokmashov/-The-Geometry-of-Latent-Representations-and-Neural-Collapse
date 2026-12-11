@@ -19,7 +19,8 @@ def class_geometry(features: np.ndarray, labels: np.ndarray, num_classes: int
             within[cls] = np.mean(np.sum((points - centers[cls]) ** 2, axis=1))
     delta = centers[:, None, :] - centers[None, :, :]
     distances = np.sqrt(np.sum(delta ** 2, axis=2))
-    denominator = np.sqrt(within[:, None] * within[None, :])
+    # Нормируем расстояние между центрами на средний внутриклассовый RMS-разброс.
+    denominator = np.sqrt((within[:, None] + within[None, :]) / 2.0)
     with np.errstate(divide="ignore", invalid="ignore"):
         relative = distances / denominator
     return {"centers": centers, "within_class_mean_squared_radius": within,

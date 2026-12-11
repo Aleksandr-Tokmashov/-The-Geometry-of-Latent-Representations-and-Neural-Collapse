@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import torch
 from torch import nn
 from torchvision.models import ResNet, resnet18
@@ -37,3 +39,11 @@ def freeze_model(model: nn.Module) -> nn.Module:
     for parameter in model.parameters():
         parameter.requires_grad_(False)
     return model
+
+
+def load_checkpoint(model: nn.Module, path: str | Path,
+                    map_location: str | torch.device = "cpu") -> dict[str, object]:
+    """Загружает сохранённые веса модели и возвращает состояние эксперимента."""
+    state = torch.load(path, map_location=map_location, weights_only=False)
+    model.load_state_dict(state["model"])
+    return state

@@ -18,7 +18,7 @@ from .config import ExperimentConfig
 from .data import make_dataset, make_loader, make_subset_loader
 from .metrics import (class_geometry, collect_embeddings, collect_embeddings_with_predictions,
                       neural_collapse_metrics)
-from .model import CIFARResNet18, freeze_model
+from .model import CIFARResNet18, freeze_model, load_checkpoint
 from .train import run_epoch, seed_everything
 
 
@@ -148,8 +148,8 @@ def train_command(args: argparse.Namespace) -> None:
 def cluster_command(args: argparse.Namespace) -> None:
     config = _config(args.config); device = _device(config.device)
     checkpoint_path = config.artifacts_root / "checkpoints" / args.checkpoint
-    state = torch.load(checkpoint_path, map_location=device, weights_only=False)
-    model = freeze_model(CIFARResNet18(5).to(device)); model.load_state_dict(state["model"])
+    model = freeze_model(CIFARResNet18(5).to(device))
+    state = load_checkpoint(model, checkpoint_path, map_location=device)
     train_ds = make_dataset(config.data_root, "train", config.class_pairs, "coarse", download=True, augment=False)
     test_ds = make_dataset(config.data_root, "test", config.class_pairs, "coarse", download=True, augment=False)
     if args.limit:
@@ -214,15 +214,14 @@ def neural_collapse_command(args: argparse.Namespace) -> None:
 
     for regime, class_count in (("fine", 10), ("coarse", 5)):
         checkpoint_path = config.artifacts_root / "checkpoints" / regime / "latest.pt"
-        state = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        model = CIFARResNet18(class_count).to(device)
+        state = load_checkpoint(model, checkpoint_path, map_location="cpu")
         checkpoint_config = state.get("config", {})
         if checkpoint_config.get("regime") != regime:
             raise ValueError(f"Checkpoint {checkpoint_path} has a different experiment type")
         if int(checkpoint_config.get("seed", config.seed)) != config.seed:
             raise ValueError(f"Checkpoint {checkpoint_path} has a different seed")
 
-        model = CIFARResNet18(class_count).to(device)
-        model.load_state_dict(state["model"])
         model.eval()
         train_data = make_dataset(config.data_root, "train", config.class_pairs,
                                   regime, download=True, augment=False)
