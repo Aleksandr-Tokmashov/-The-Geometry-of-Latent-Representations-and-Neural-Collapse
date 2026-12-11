@@ -30,6 +30,10 @@ body = ParagraphStyle(
     textColor=colors.black, allowWidows=0, allowOrphans=0,
 )
 body_plain = ParagraphStyle("PlainRu", parent=body, firstLineIndent=0)
+appendix_links = ParagraphStyle(
+    "AppendixLinks", parent=body_plain, alignment=TA_LEFT,
+    fontSize=11, leading=14, spaceAfter=7,
+)
 heading = ParagraphStyle(
     "HeadingRu", parent=body_plain, fontName="Serif-Bold", fontSize=12,
     leading=15, spaceBefore=13, spaceAfter=5, keepWithNext=True,
@@ -215,7 +219,7 @@ def build_story():
         ]),
 
         P("Приложение", heading),
-        P('Исходный код, конфигурации и инструкции опубликованы в <link href="https://github.com/Aleksandr-Tokmashov/-The-Geometry-of-Latent-Representations-and-Neural-Collapse" color="blue">репозитории GitHub</link>. CIFAR-10 загружается штатными средствами torchvision. Финальные чекпоинты fine-300 и coarse-100 находятся в папке <link href="https://drive.google.com/drive/folders/16kODQm5vCWld9l-2F84vARDZnEVnJWbg?usp=drive_link" color="blue">nc-research-results на Google Drive</link> и загружаются функцией load_checkpoint из модуля nc_research.model.'),
+        P('Исходный код и инструкции: <font size="8">https://github.com/Aleksandr-Tokmashov/-The-Geometry-of-Latent-Representations-and-Neural-Collapse</font>. CIFAR-10 загружается штатными средствами torchvision. Финальные чекпоинты fine-300 и coarse-100 размещены на Google Drive: <font size="8">https://drive.google.com/drive/folders/16kODQm5vCWld9l-2F84vARDZnEVnJWbg?usp=drive_link</font>. Для загрузки весов используется функция load_checkpoint из nc_research.model.', appendix_links),
         P("Список источников", subheading),
         P("[1] Krizhevsky A. Learning Multiple Layers of Features from Tiny Images. Technical Report, University of Toronto, 2009.", reference),
         P("[2] Torchvision. CIFAR10 dataset documentation. https://docs.pytorch.org/vision/stable/generated/torchvision.datasets.CIFAR10.html", reference),
