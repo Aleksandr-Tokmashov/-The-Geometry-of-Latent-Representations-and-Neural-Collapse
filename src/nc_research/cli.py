@@ -16,7 +16,8 @@ from torch.utils.data import TensorDataset
 
 from .config import ExperimentConfig
 from .data import make_dataset, make_loader, make_subset_loader
-from .metrics import class_geometry, collect_embeddings
+from .metrics import (class_geometry, collect_embeddings, collect_embeddings_with_predictions,
+                      neural_collapse_metrics)
 from .model import CIFARResNet18, freeze_model
 from .train import run_epoch, seed_everything
 
@@ -119,11 +120,13 @@ def train_command(args: argparse.Namespace) -> None:
         if state.get("data_loader_generator_state") is not None:
             train_loader.generator.set_state(state["data_loader_generator_state"])
     for epoch in range(start_epoch, start_epoch + epochs):
-        train_stats = run_epoch(model, train_loader, criterion, device, optimizer)
-        test_stats = run_epoch(model, test_loader, criterion, device)
+        train_stats = run_epoch(model, train_loader, criterion, device, optimizer,
+                                show_progress=not args.progress)
+        test_stats = run_epoch(model, test_loader, criterion, device,
+                               show_progress=not args.progress)
         row = {"epoch": epoch, **{f"train_{k}": v for k, v in train_stats.items()}, **{f"test_{k}": v for k, v in test_stats.items()}}
         from .train import append_history, save_checkpoint, save_epoch_geometry
-        z, labels, _original = collect_embeddings(model, train_eval_loader, device)
+        z, labels, _original = collect_embeddings(model, train_eval_loader, device, show_progress=not args.progress)
         geometry = class_geometry(z, labels, 10 if regime == "fine" else 5)
         save_epoch_geometry(root / "metrics" / f"{run_name}_geometry.npz", geometry, epoch)
         row["train_mean_within_class_radius"] = float(np.nanmean(geometry["within_class_mean_squared_radius"]))
@@ -133,7 +136,13 @@ def train_command(args: argparse.Namespace) -> None:
         save_checkpoint(checkpoint, model, optimizer, epoch,
                         {"regime": regime, "seed": config.seed},
                         train_loader.generator.get_state())
-        print(json.dumps(row), flush=True)
+        if args.progress:
+            total_epochs = start_epoch + epochs - 1
+            completed = epoch - start_epoch + 1
+            percent = round(100 * epoch / total_epochs)
+            print(f"{regime}: эпоха {epoch}/{total_epochs} ({percent}%)", flush=True)
+        else:
+            print(json.dumps(row), flush=True)
 
 
 def cluster_command(args: argparse.Namespace) -> None:
@@ -151,7 +160,9 @@ def cluster_command(args: argparse.Namespace) -> None:
         train_loader = make_loader(train_ds, config.batch_size, config.num_workers, use_pin_memory, False, config.seed)
         test_loader = make_loader(test_ds, config.batch_size, config.num_workers, use_pin_memory, False, config.seed)
     train_z, train_group, train_original = collect_embeddings(model, train_loader, device)
-    test_z, test_group, test_original = collect_embeddings(model, test_loader, device)
+    test_z, test_group, test_original, test_group_predicted = collect_embeddings_with_predictions(
+        model, test_loader, device
+    )
     suffix = f"_limit{args.limit}" if args.limit else ""
     embedding_dir = config.artifacts_root / "embeddings" / f"coarse_clustering{suffix}"
     embedding_dir.mkdir(parents=True, exist_ok=True)
@@ -161,8 +172,13 @@ def cluster_command(args: argparse.Namespace) -> None:
                         test_group=test_group, test_original=test_original)
     from .cluster import cluster_coarse_embeddings
     result = cluster_coarse_embeddings(train_z, train_group, train_original,
-                                       test_z, test_group, test_original,
+                                       test_z, test_group, test_original, test_group_predicted,
                                        embedding_dir, config.seed)
+    report_dir = config.artifacts_root / "results"
+    report_dir.mkdir(parents=True, exist_ok=True)
+    import shutil
+    shutil.copy2(embedding_dir / "coarse_kmeans_pca.png",
+                 report_dir / f"coarse_kmeans_pca_seed{config.seed}.png")
     print(json.dumps(result, indent=2))
 
 
@@ -182,16 +198,119 @@ def compare_command(args: argparse.Namespace) -> None:
     print(f"Saved: {args.output}")
 
 
+def geometry_report_command(args: argparse.Namespace) -> None:
+    from .geometry_report import build_geometry_report
+    config = _config(args.config)
+    paths = build_geometry_report(config.artifacts_root, config.seed, args.window_size, args.output_dir)
+    for name, path in paths.items():
+        print(f"{name}: {path}")
+
+
+def neural_collapse_command(args: argparse.Namespace) -> None:
+    config = _config(args.config)
+    device = _device(config.device)
+    use_pin_memory = config.pin_memory and device.type == "cuda"
+    models = []
+
+    for regime, class_count in (("fine", 10), ("coarse", 5)):
+        checkpoint_path = config.artifacts_root / "checkpoints" / regime / "latest.pt"
+        state = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        checkpoint_config = state.get("config", {})
+        if checkpoint_config.get("regime") != regime:
+            raise ValueError(f"Checkpoint {checkpoint_path} has a different experiment type")
+        if int(checkpoint_config.get("seed", config.seed)) != config.seed:
+            raise ValueError(f"Checkpoint {checkpoint_path} has a different seed")
+
+        model = CIFARResNet18(class_count).to(device)
+        model.load_state_dict(state["model"])
+        model.eval()
+        train_data = make_dataset(config.data_root, "train", config.class_pairs,
+                                  regime, download=True, augment=False)
+        test_data = make_dataset(config.data_root, "test", config.class_pairs,
+                                 regime, download=True, augment=False)
+        train_loader = make_loader(train_data, 512, config.num_workers,
+                                   use_pin_memory, False, config.seed)
+        test_loader = make_loader(test_data, 512, config.num_workers,
+                                  use_pin_memory, False, config.seed)
+        train_features, train_labels, _train_original, train_predictions = (
+            collect_embeddings_with_predictions(model, train_loader, device,
+                                                show_progress=not args.quiet)
+        )
+        test_features, test_labels, _test_original, test_predictions = (
+            collect_embeddings_with_predictions(model, test_loader, device,
+                                                show_progress=not args.quiet)
+        )
+        weights = state["model"]["backbone.fc.weight"].cpu().numpy()
+        models.append({
+            "regime": regime,
+            "checkpoint_epoch": int(state["epoch"]),
+            **neural_collapse_metrics(
+                train_features, train_labels, weights, train_predictions,
+                test_features, test_labels, test_predictions,
+            ),
+        })
+
+    result = {"device": str(device), "seed": config.seed, "models": models}
+    output_path = config.artifacts_root / "results" / "neural_collapse_nc1_nc4.json"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(f"Saved: {output_path}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="nc-research")
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("env"); p.set_defaults(func=env_command)
-    p = sub.add_parser("prepare-data"); p.add_argument("--config", default="configs/default.yaml"); p.set_defaults(func=prepare_command)
-    p = sub.add_parser("smoke"); p.add_argument("--config", default="configs/default.yaml"); p.add_argument("--synthetic", action="store_true", help="Test model and metrics on random tensors without downloading CIFAR-10"); p.set_defaults(func=smoke_command)
-    p = sub.add_parser("train"); p.add_argument("--config", default="configs/default.yaml"); p.add_argument("--experiment", choices=["fine", "coarse"], required=True); p.add_argument("--epochs", type=int); p.add_argument("--limit", type=int, help="Optional small subset for a quick trial"); p.add_argument("--resume", action="store_true", help="Continue from latest checkpoint"); p.set_defaults(func=train_command)
-    p = sub.add_parser("cluster"); p.add_argument("--config", default="configs/default.yaml"); p.add_argument("--checkpoint", default="coarse/latest.pt", help="Path relative to artifacts/checkpoints/"); p.add_argument("--limit", type=int, help="Optional small train/test subsets for a quick pipeline check"); p.set_defaults(func=cluster_command)
-    p = sub.add_parser("plot"); p.add_argument("histories", nargs="+", help="CSV paths generated by train"); p.add_argument("--output", default="artifacts/plots/training_curves.png"); p.set_defaults(func=plot_command)
-    p = sub.add_parser("compare"); p.add_argument("histories", nargs="+", help="Experiment history CSVs"); p.add_argument("--output", default="artifacts/results/experiment_comparison.csv"); p.set_defaults(func=compare_command)
+    p = sub.add_parser("env")
+    p.set_defaults(func=env_command)
+
+    p = sub.add_parser("prepare-data")
+    p.add_argument("--config", default="configs/default.yaml")
+    p.set_defaults(func=prepare_command)
+
+    p = sub.add_parser("smoke")
+    p.add_argument("--config", default="configs/default.yaml")
+    p.add_argument("--synthetic", action="store_true",
+                   help="Проверить модель на случайных тензорах без загрузки CIFAR-10")
+    p.set_defaults(func=smoke_command)
+
+    p = sub.add_parser("train")
+    p.add_argument("--config", default="configs/default.yaml")
+    p.add_argument("--experiment", choices=["fine", "coarse"], required=True)
+    p.add_argument("--epochs", type=int)
+    p.add_argument("--limit", type=int, help="Небольшое подмножество для пробного запуска")
+    p.add_argument("--resume", action="store_true", help="Продолжить с последнего checkpoint")
+    p.add_argument("--progress", action="store_true",
+                   help="Показывать только номер эпохи и процент выполнения")
+    p.set_defaults(func=train_command)
+
+    p = sub.add_parser("cluster")
+    p.add_argument("--config", default="configs/default.yaml")
+    p.add_argument("--checkpoint", default="coarse/latest.pt",
+                   help="Путь относительно artifacts/checkpoints/")
+    p.add_argument("--limit", type=int, help="Небольшие train/test подмножества для проверки")
+    p.set_defaults(func=cluster_command)
+
+    p = sub.add_parser("plot")
+    p.add_argument("histories", nargs="+", help="CSV-файлы из train")
+    p.add_argument("--output", default="artifacts/plots/training_curves.png")
+    p.set_defaults(func=plot_command)
+
+    p = sub.add_parser("compare")
+    p.add_argument("histories", nargs="+", help="CSV-файлы историй обучения")
+    p.add_argument("--output", default="artifacts/results/experiment_comparison.csv")
+    p.set_defaults(func=compare_command)
+
+    p = sub.add_parser("analyze-geometry")
+    p.add_argument("--config", default="configs/default.yaml")
+    p.add_argument("--window-size", type=int, default=50)
+    p.add_argument("--output-dir")
+    p.set_defaults(func=geometry_report_command)
+
+    p = sub.add_parser("neural-collapse")
+    p.add_argument("--config", default="configs/default.yaml")
+    p.add_argument("--quiet", action="store_true", help="Скрыть прогресс извлечения признаков")
+    p.set_defaults(func=neural_collapse_command)
     args = parser.parse_args(); args.func(args)
 
 

@@ -23,15 +23,16 @@ def seed_everything(seed: int) -> None:
 
 
 def run_epoch(model: nn.Module, loader: DataLoader, criterion: nn.Module,
-              device: torch.device, optimizer: torch.optim.Optimizer | None = None
-              ) -> dict[str, float]:
+              device: torch.device, optimizer: torch.optim.Optimizer | None = None,
+              show_progress: bool = True) -> dict[str, float]:
     training = optimizer is not None
     model.train(training)
     total_loss = 0.0; correct = 0; count = 0
     context = torch.enable_grad if training else torch.inference_mode
     description = "train" if training else "eval"
     with context():
-        progress = tqdm(loader, desc=description, leave=False, dynamic_ncols=True)
+        progress = tqdm(loader, desc=description, leave=False, dynamic_ncols=True,
+                        disable=not show_progress)
         for images, target, _original in progress:
             images, target = images.to(device), target.to(device)
             if training:

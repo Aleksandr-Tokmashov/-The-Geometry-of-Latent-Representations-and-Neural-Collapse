@@ -1,0 +1,104 @@
+{
+  "per_group": [
+    {
+      "coarse_group": 0,
+      "train_count": 10000,
+      "test_count": 2000,
+      "train_matched_accuracy": 0.8277,
+      "test_coarse_routing_accuracy": 0.7805,
+      "test_end_to_end_accuracy": 0.699,
+      "test_conditional_accuracy_given_true_group": 0.8235,
+      "cluster_to_original_label_map": {
+        "0": 0,
+        "1": 1
+      }
+    },
+    {
+      "coarse_group": 1,
+      "train_count": 10000,
+      "test_count": 2000,
+      "train_matched_accuracy": 0.5908,
+      "test_coarse_routing_accuracy": 0.7965,
+      "test_end_to_end_accuracy": 0.4715,
+      "test_conditional_accuracy_given_true_group": 0.587,
+      "cluster_to_original_label_map": {
+        "1": 2,
+        "0": 3
+      }
+    },
+    {
+      "coarse_group": 2,
+      "train_count": 10000,
+      "test_count": 2000,
+      "train_matched_accuracy": 0.6928,
+      "test_coarse_routing_accuracy": 0.645,
+      "test_end_to_end_accuracy": 0.4965,
+      "test_conditional_accuracy_given_true_group": 0.6955,
+      "cluster_to_original_label_map": {
+        "1": 4,
+        "0": 5
+      }
+    },
+    {
+      "coarse_group": 3,
+      "train_count": 10000,
+      "test_count": 2000,
+      "train_matched_accuracy": 0.8934,
+      "test_coarse_routing_accuracy": 0.7805,
+      "test_end_to_end_accuracy": 0.724,
+      "test_conditional_accuracy_given_true_group": 0.886,
+      "cluster_to_original_label_map": {
+        "1": 6,
+        "0": 7
+      }
+    },
+    {
+      "coarse_group": 4,
+      "train_count": 10000,
+      "test_count": 2000,
+      "train_matched_accuracy": 0.6081,
+      "test_coarse_routing_accuracy": 0.9845,
+      "test_end_to_end_accuracy": 0.596,
+      "test_conditional_accuracy_given_true_group": 0.603,
+      "cluster_to_original_label_map": {
+        "0": 8,
+        "1": 9
+      }
+    }
+  ],
+  "train_in_sample_accuracy_after_train_mapping": 0.72256,
+  "test_end_to_end": {
+    "accuracy": 0.5974,
+    "ari": 0.3584440360722358,
+    "nmi": 0.5241717259521369,
+    "coarse_routing_accuracy": 0.7974
+  },
+  "test_conditional_accuracy_given_true_coarse_group": 0.719,
+  "cluster_to_original_label_map_learned_on_train": {
+    "0": {
+      "0": 0,
+      "1": 1
+    },
+    "1": {
+      "1": 2,
+      "0": 3
+    },
+    "2": {
+      "1": 4,
+      "0": 5
+    },
+    "3": {
+      "1": 6,
+      "0": 7
+    },
+    "4": {
+      "0": 8,
+      "1": 9
+    }
+  },
+  "pca_explained_variance_ratio": [
+    0.32998594641685486,
+    0.15883934497833252
+  ],
+  "pca_cumulative_explained_variance": 0.4888252913951874
+}

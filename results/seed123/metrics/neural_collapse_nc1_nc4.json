@@ -1,0 +1,48 @@
+{
+  "GPU": "NVIDIA A100-SXM4-80GB",
+  "seed": 123,
+  "models": [
+    {
+      "regime": "fine",
+      "checkpoint_epoch": 300,
+      "NC1_within_between_trace_ratio": 0.4459846615791321,
+      "NC2_offdiagonal_cosine_mean": -0.09779784083366394,
+      "NC2_ideal_offdiagonal_cosine": -0.1111111111111111,
+      "NC2_offdiagonal_cosine_RMSE": 0.2318473607301712,
+      "NC2_center_norm_CV": 0.24642273783683777,
+      "NC3_weight_center_cosine_mean": 0.9402402639389038,
+      "NC3_weight_center_cosine_min": 0.8787779808044434,
+      "NC4_train": {
+        "classifier_accuracy": 0.87066,
+        "nearest_center_accuracy": 0.8916,
+        "classifier_NCC_agreement": 0.90864
+      },
+      "NC4_test": {
+        "classifier_accuracy": 0.8384,
+        "nearest_center_accuracy": 0.8623,
+        "classifier_NCC_agreement": 0.895
+      }
+    },
+    {
+      "regime": "coarse",
+      "checkpoint_epoch": 100,
+      "NC1_within_between_trace_ratio": 1.022218942642212,
+      "NC2_offdiagonal_cosine_mean": -0.2385186403989792,
+      "NC2_ideal_offdiagonal_cosine": -0.25,
+      "NC2_offdiagonal_cosine_RMSE": 0.2979298233985901,
+      "NC2_center_norm_CV": 0.18113866448402405,
+      "NC3_weight_center_cosine_mean": 0.9305002093315125,
+      "NC3_weight_center_cosine_min": 0.9097158312797546,
+      "NC4_train": {
+        "classifier_accuracy": 0.81664,
+        "nearest_center_accuracy": 0.867,
+        "classifier_NCC_agreement": 0.87554
+      },
+      "NC4_test": {
+        "classifier_accuracy": 0.7974,
+        "nearest_center_accuracy": 0.844,
+        "classifier_NCC_agreement": 0.8729
+      }
+    }
+  ]
+}

@@ -11,3 +11,13 @@ artifacts/**
 !artifacts/.gitkeep
 !artifacts/*/
 !artifacts/*/.gitkeep
+
+# Local exports and generated outputs
+output/
+
+# CIFAR-10 data and model checkpoints
+data/
+*.pt
+
+# Colab notebooks are working drafts
+*.ipynb

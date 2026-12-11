@@ -4,3 +4,4 @@ scikit-learn>=1.4
 pandas>=2.2
 PyYAML>=6.0
 tqdm>=4.66
+reportlab>=4.0

@@ -1,0 +1,6 @@
+coarse_group,train_count,test_count,train_matched_accuracy,test_coarse_routing_accuracy,test_end_to_end_accuracy,test_conditional_accuracy_given_true_group,cluster_to_original_label_map_0,cluster_to_original_label_map_1
+0,10000,2000,0.8277,0.7805,0.699,0.8235,0,1
+1,10000,2000,0.5908,0.7965,0.4715,0.587,3,2
+2,10000,2000,0.6928,0.645,0.4965,0.6955,5,4
+3,10000,2000,0.8934,0.7805,0.724,0.886,7,6
+4,10000,2000,0.6081,0.9845,0.596,0.603,8,9
